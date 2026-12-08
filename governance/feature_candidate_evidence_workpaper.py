@@ -4,17 +4,18 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parent.parent
+
 OUTPUT = (
     ROOT / "governance"
     / "iron_shield_feature_candidate_evidence_workpaper.csv"
 )
 
-PROFILE_REF = (
-    "governance/iron_shield_feature_candidate_profile.csv"
-)
-
-DEPENDENCY_REF = (
+PROFILE_REF = "governance/iron_shield_feature_candidate_profile.csv"
+INDUSTRY_DEPENDENCY_REF = (
     "governance/iron_shield_industry_code_dependency_audit.csv"
+)
+FEATURE_DEPENDENCY_REF = (
+    "governance/iron_shield_feature_dependency_assessment.csv"
 )
 
 OBJECTIVES = {
@@ -52,9 +53,11 @@ FEATURES = {
             "The small Singapore sample may be underrepresented."
         ),
         "feature_dependencies": (
-            "The profile artifact establishes the observed jurisdiction "
-            "distribution. Dependencies with other geographic, source or "
-            "organizational fields have not yet been assessed."
+            "The feature dependency assessment identifies overlap between "
+            "normalized jurisdiction and the 252 source country indicators. "
+            "Geography may proxy reporting coverage or legal context. "
+            "Select one geographic representation by default and assess "
+            "coverage, proxy effects and fairness before any model use."
         ),
         "leakage_and_temporal_validity": (
             "The field describes historical incident jurisdiction. "
@@ -93,10 +96,12 @@ FEATURES = {
             "All 11,730 records have paired broad industry and detailed "
             "industry-code values. The 927 distinct detailed codes each "
             "map to exactly one broad category in this dataset. The "
-            "detailed code is a higher-granularity representation and "
-            "should be assessed separately rather than combined by "
-            "default. The Unknown category contains six detailed codes; "
-            "224 of its 232 records use code 000."
+            "dependency assessment identifies the detailed code as an "
+            "alternative representation. Prefer the broad category and "
+            "do not combine both by default. Assess category support and "
+            "Unknown handling before any model-specific approval. The "
+            "Unknown category contains six detailed codes; 224 of its "
+            "232 records use code 000."
         ),
         "leakage_and_temporal_validity": (
             "The field describes the victim industry associated with a "
@@ -118,13 +123,22 @@ DIMENSIONS = [
 ]
 
 
+def require_file(path):
+    if not path.exists():
+        raise SystemExit(f"Missing evidence artifact: {path}")
+
+
 def main():
     profile_path = ROOT / PROFILE_REF
-    dependency_path = ROOT / DEPENDENCY_REF
+    industry_dependency_path = ROOT / INDUSTRY_DEPENDENCY_REF
+    feature_dependency_path = ROOT / FEATURE_DEPENDENCY_REF
 
-    for path in [profile_path, dependency_path]:
-        if not path.exists():
-            raise SystemExit(f"Missing evidence artifact: {path}")
+    for path in [
+        profile_path,
+        industry_dependency_path,
+        feature_dependency_path,
+    ]:
+        require_file(path)
 
     profile = pd.read_csv(profile_path)
 
@@ -133,9 +147,9 @@ def main():
             f"Unexpected profile row count: {len(profile)}"
         )
 
-    dependency = pd.read_csv(dependency_path)
-    code_rows = dependency[
-        dependency["audit_level"].eq("CODE")
+    industry_dependency = pd.read_csv(industry_dependency_path)
+    code_rows = industry_dependency[
+        industry_dependency["audit_level"].eq("CODE")
     ]
 
     if len(code_rows) != 927:
@@ -148,6 +162,55 @@ def main():
             "Industry dependency audit contains unexpected mappings"
         )
 
+    feature_dependency = pd.read_csv(
+        feature_dependency_path,
+        dtype="string",
+    ).fillna("")
+
+    required_fields = {
+        "field_name",
+        "dependency_group",
+        "dependency_relationship",
+        "leakage_risk",
+        "model_input_decision",
+        "assessment_rationale",
+        "approval_conditions",
+    }
+
+    missing_columns = required_fields - set(feature_dependency.columns)
+
+    if missing_columns:
+        raise SystemExit(
+            "Feature dependency assessment missing columns: "
+            + ", ".join(sorted(missing_columns))
+        )
+
+    expected_dependency_decisions = {
+        "jurisdiction": "CONDITIONAL",
+        "victim.industry.name": "CANDIDATE_REQUIRES_APPROVAL",
+    }
+
+    for field_name, expected_decision in (
+        expected_dependency_decisions.items()
+    ):
+        matches = feature_dependency[
+            feature_dependency["field_name"].eq(field_name)
+        ]
+
+        if len(matches) != 1:
+            raise SystemExit(
+                f"Expected one dependency record for {field_name}; "
+                f"found {len(matches)}"
+            )
+
+        actual_decision = matches.iloc[0]["model_input_decision"]
+
+        if actual_decision != expected_decision:
+            raise SystemExit(
+                f"Unexpected model input decision for {field_name}: "
+                f"{actual_decision}"
+            )
+
     rows = []
 
     for objective_id, objective_name in OBJECTIVES.items():
@@ -159,19 +222,27 @@ def main():
                     field_name == "victim.industry.name"
                     and dimension == "feature_dependencies"
                 ):
-                    evidence_refs.append(DEPENDENCY_REF)
+                    evidence_refs.append(INDUSTRY_DEPENDENCY_REF)
 
                 if (
-                    field_name == "jurisdiction"
-                    and dimension == "feature_dependencies"
+                    dimension == "feature_dependencies"
+                    and field_name in expected_dependency_decisions
+                ):
+                    evidence_refs.append(FEATURE_DEPENDENCY_REF)
+
+                evidence_note = (
+                    "Observed finding recorded for further "
+                    "independent review."
+                )
+
+                if (
+                    dimension == "feature_dependencies"
+                    and field_name == "jurisdiction"
                 ):
                     evidence_note = (
-                        "No dependency audit has yet been completed "
-                        "for this dimension."
-                    )
-                else:
-                    evidence_note = (
-                        "Observed finding recorded for further "
+                        "Dependency assessment identifies overlap with "
+                        "source country indicators. Geographic coverage, "
+                        "proxy effects and fairness still require "
                         "independent review."
                     )
 
@@ -206,6 +277,12 @@ def main():
     ).any():
         raise SystemExit("Duplicate evidence entries detected")
 
+    if not workpaper["review_outcome"].eq("PENDING").all():
+        raise SystemExit("Unexpected review outcome in generated workpaper")
+
+    if not workpaper["model_training_approval"].eq("NOT_APPROVED").all():
+        raise SystemExit("Unexpected model training approval")
+
     workpaper.to_csv(OUTPUT, index=False)
 
     print("\nIRON SHIELD | FEATURE CANDIDATE EVIDENCE WORKPAPER")
@@ -214,6 +291,8 @@ def main():
     print(f"Objectives: {workpaper['objective_id'].nunique()}")
     print(f"Features: {workpaper['field_name'].nunique()}")
     print(f"Evidence dimensions: {len(DIMENSIONS)}")
+    print("Dependency assessment: validated")
+    print("Industry code dependency audit: validated")
     print(
         "Collection statuses:",
         workpaper["evidence_collection_status"].value_counts().to_dict()
