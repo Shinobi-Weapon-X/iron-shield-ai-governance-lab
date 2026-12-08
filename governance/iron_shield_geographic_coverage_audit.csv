@@ -1,0 +1,17 @@
+metric,value
+raw_record_count,11730
+normalized_record_count,11730
+raw_country_indicator_field_count,252
+configured_country_code_count,31
+included_country_field_count,31
+excluded_country_field_count,221
+excluded_codes_with_observed_records,116
+included_only_record_count,9813
+excluded_only_record_count,1916
+mixed_country_record_count,1
+no_country_flag_record_count,0
+records_with_any_excluded_flag,1917
+records_with_any_included_flag,9814
+unassigned_records_with_excluded_only_flags,1916
+unassigned_records_with_included_flags,0
+configured_jurisdiction_groups,"Singapore=SG; United Kingdom=GB; Australia=AU; United States=US; European Union=AT,BE,BG,HR,CY,CZ,DK,EE,FI,FR,DE,GR,HU,IE,IT,LV,LT,LU,MT,NL,PL,PT,RO,SK,SI,ES,SE"

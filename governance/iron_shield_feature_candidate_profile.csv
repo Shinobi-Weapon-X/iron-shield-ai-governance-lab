@@ -1,0 +1,28 @@
+field_name,category,record_count,percentage_of_all_records,missing_records,total_records,distinct_non_missing_values
+jurisdiction,United States,8473,72.23,0,11730,6
+jurisdiction,Unassigned,1916,16.33,0,11730,6
+jurisdiction,United Kingdom,632,5.39,0,11730,6
+jurisdiction,European Union,464,3.96,0,11730,6
+jurisdiction,Australia,209,1.78,0,11730,6
+jurisdiction,Singapore,36,0.31,0,11730,6
+victim.industry.name,Healthcare,2852,24.31,0,11730,21
+victim.industry.name,Public,2548,21.72,0,11730,21
+victim.industry.name,Educational,1184,10.09,0,11730,21
+victim.industry.name,Finance,1135,9.68,0,11730,21
+victim.industry.name,Information,1005,8.57,0,11730,21
+victim.industry.name,Retail,592,5.05,0,11730,21
+victim.industry.name,Professional,563,4.8,0,11730,21
+victim.industry.name,Manufacturing,363,3.09,0,11730,21
+victim.industry.name,Unknown,232,1.98,0,11730,21
+victim.industry.name,Other Services,228,1.94,0,11730,21
+victim.industry.name,Administrative,215,1.83,0,11730,21
+victim.industry.name,Accomodation,191,1.63,0,11730,21
+victim.industry.name,Transportation,166,1.42,0,11730,21
+victim.industry.name,Trade,115,0.98,0,11730,21
+victim.industry.name,Entertainment,104,0.89,0,11730,21
+victim.industry.name,Utilities,77,0.66,0,11730,21
+victim.industry.name,Real Estate,65,0.55,0,11730,21
+victim.industry.name,Construction,42,0.36,0,11730,21
+victim.industry.name,Mining,31,0.26,0,11730,21
+victim.industry.name,Management,15,0.13,0,11730,21
+victim.industry.name,Agriculture,7,0.06,0,11730,21
