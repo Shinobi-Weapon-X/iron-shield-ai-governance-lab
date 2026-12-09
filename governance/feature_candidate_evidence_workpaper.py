@@ -17,10 +17,12 @@ EXCLUDED_COUNTRY_REGISTER_REF = "governance/iron_shield_excluded_country_code_re
 INDUSTRY_DEPENDENCY_REF = (
     "governance/iron_shield_industry_code_dependency_audit.csv"
 )
+INDUSTRY_EXCEPTIONS_REF = (
+    "governance/iron_shield_industry_classification_exceptions.csv"
+)
 FEATURE_DEPENDENCY_REF = (
     "governance/iron_shield_feature_dependency_assessment.csv"
 )
-
 OBJECTIVES = {
     "OBJ-01": "Historical Incident Pattern Discovery",
     "OBJ-02": "Unusual Incident Profile Detection",
@@ -184,6 +186,109 @@ OBJ01_JURISDICTION_FINDINGS = {
         "unverified."
     ),
 }
+OBJ01_INDUSTRY_FINDINGS = {
+    "business_relevance": (
+        "Broad victim industry may support sector-based historical "
+        "incident grouping and comparison. It is a contextual "
+        "dimension, not evidence that an industry caused an incident."
+    ),
+    "data_quality": (
+        "11,730 records; 21 distinct categories; zero blank or null "
+        "values in the normalized analytical field. The explicit "
+        "Unknown category contains 232 records (1.98%)."
+    ),
+    "representation": (
+        "Healthcare accounts for 2,852 records (24.31%) and Public "
+        "for 2,548 (21.72%). The top three categories account for "
+        "56.13%; the top five account for 74.37%. Agriculture has "
+        "seven records and Management has fifteen, indicating a "
+        "long tail of low-frequency categories."
+    ),
+    "bias_and_representativeness": (
+        "The observed sector distribution reflects the composition "
+        "and reporting coverage of the public incident dataset. "
+        "It should not be interpreted as the relative cyber risk "
+        "or breach incidence of each industry. Small categories "
+        "may be unstable in clustering or anomaly analysis."
+    ),
+    "feature_dependencies": (
+        "All 11,730 records have paired broad industry and detailed "
+        "industry-code values. The 927 distinct detailed codes each "
+        "map to exactly one broad category in this dataset. The "
+        "dependency assessment identifies the detailed code as an "
+        "alternative representation. Prefer the broad category and "
+        "do not combine both by default. Assess category support and "
+        "Unknown handling before any model-specific approval. The "
+        "Unknown category contains six detailed codes; 224 of its "
+        "232 records use code 000."
+    ),
+    "leakage_and_temporal_validity": (
+        "The field describes the victim industry associated with a "
+        "historical incident. The available evidence does not establish "
+        "whether the industry value was recorded or available before "
+        "the incident or at a hypothetical decision point. "
+        "Predictive-time availability remains unverified."
+    ),
+}
+OBJ02_INDUSTRY_FINDINGS = {
+    "business_relevance": (
+        "Broad victim industry may support interpretable historical "
+        "incident profile grouping and comparison. It provides "
+        "organizational context but does not establish that an industry "
+        "caused an incident or has greater underlying cyber risk."
+    ),
+    "data_quality": (
+        "The normalized and analytical datasets each contain 11,730 "
+        "records, with the broad industry field preserved row by row. "
+        "There are 21 categories and no blank or null values; however, "
+        "Unknown contains 232 records (1.98%). The detailed industry "
+        "code field has 927 distinct values, no missing or blank codes, "
+        "and one source-originated range-style value, 48-49, recorded "
+        "under Transportation. That exception is confirmed in the "
+        "original VCDB source but remains pending taxonomy validation. "
+        "Preserve the original value without automatic recoding."
+    ),
+    "representation": (
+        "Healthcare accounts for 2,852 records (24.31%) and Public "
+        "for 2,548 (21.72%). The top five categories account for "
+        "74.37% of records. Detailed codes have mixed lengths: "
+        "84.17% are six characters, while 15.83% are shorter. "
+        "Shorter codes may represent different taxonomy levels and "
+        "must not be assumed invalid or automatically padded. "
+        "Broad categories provide a more interpretable grouping level."
+    ),
+    "bias_and_representativeness": (
+        "The observed industry distribution reflects the composition "
+        "and reporting coverage of the public incident dataset, not "
+        "industry population denominators or relative cyber risk. "
+        "Healthcare and Public together account for 46.03% of records, "
+        "while Agriculture has only seven records (0.06%). Small "
+        "categories may produce unstable profile comparisons. "
+        "Do not infer sector vulnerability, incident prevalence or "
+        "causation from these counts."
+    ),
+    "feature_dependencies": (
+        "The broad industry field and detailed industry code are both "
+        "retained from the source and preserved row by row in the "
+        "analytical dataset. The 927 distinct detailed codes each map "
+        "to one broad category in the current audit, while individual "
+        "broad categories aggregate multiple detailed codes. This "
+        "demonstrates dataset-level mapping consistency, not external "
+        "taxonomy validity. Prefer the broad category as the primary "
+        "interpretable representation and do not combine both fields "
+        "by default. The 48-49 exception remains pending taxonomy review."
+    ),
+    "leakage_and_temporal_validity": (
+        "The industry fields describe the victim classification "
+        "associated with a historical incident. The ingestion process "
+        "does not apply industry-specific recoding, and both fields "
+        "are preserved in the analytical dataset. However, the available "
+        "evidence does not establish when the source classification "
+        "became available relative to incident occurrence, disclosure "
+        "or a hypothetical screening decision. Point-in-time availability "
+        "and temporal validity remain unverified."
+    ),
+}
 DIMENSIONS = [
     "business_relevance",
     "data_quality",
@@ -202,6 +307,7 @@ def require_file(path):
 def main():
     profile_path = ROOT / PROFILE_REF
     industry_dependency_path = ROOT / INDUSTRY_DEPENDENCY_REF
+    industry_exceptions_path = ROOT / INDUSTRY_EXCEPTIONS_REF
     feature_dependency_path = ROOT / FEATURE_DEPENDENCY_REF
     geographic_coverage_path = ROOT / GEOGRAPHIC_COVERAGE_REF
     geographic_exceptions_path = ROOT / GEOGRAPHIC_EXCEPTIONS_REF
@@ -210,6 +316,7 @@ def main():
     for path in [
         profile_path,
         industry_dependency_path,
+        industry_exceptions_path,
         feature_dependency_path,
         geographic_coverage_path,
         geographic_exceptions_path,
@@ -295,6 +402,12 @@ def main():
             if objective_id == "OBJ-01" and field_name == "jurisdiction":
                 findings = OBJ01_JURISDICTION_FINDINGS
 
+            if objective_id == "OBJ-01" and field_name == "victim.industry.name":
+                findings = OBJ01_INDUSTRY_FINDINGS
+
+            if objective_id == "OBJ-02" and field_name == "victim.industry.name":
+                findings = OBJ02_INDUSTRY_FINDINGS
+
             for dimension in DIMENSIONS:
                 evidence_refs = [PROFILE_REF]
                 if (
@@ -311,7 +424,11 @@ def main():
                     and dimension == "feature_dependencies"
                 ):
                     evidence_refs.append(INDUSTRY_DEPENDENCY_REF)
-
+                if (
+                    objective_id == "OBJ-02"
+                    and field_name == "victim.industry.name"
+                ):
+                    evidence_refs.append(INDUSTRY_EXCEPTIONS_REF)
                 if (
                     dimension == "feature_dependencies"
                     and field_name in expected_dependency_decisions

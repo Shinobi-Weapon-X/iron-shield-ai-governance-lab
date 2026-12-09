@@ -1,0 +1,2 @@
+source_row_number,source_record_id,incident_id,industry_code,industry_category,exception_type,source_verification_status,taxonomy_validation_status,governance_treatment,review_status
+9243,VCDB-1ea4ae3d34e2-009242,C52BB004-153C-43DB-955B-26152825BD3A,48-49,Transportation,SOURCE_ORIGINATED_RANGE_STYLE_CODE,CONFIRMED_IN_ORIGINAL_VCDB,PENDING,Preserve original value; do not automatically normalize or recode,OPEN_PENDING_TAXONOMY_REVIEW
