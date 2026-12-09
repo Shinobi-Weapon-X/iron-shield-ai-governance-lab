@@ -11,6 +11,9 @@ OUTPUT = (
 )
 
 PROFILE_REF = "governance/iron_shield_feature_candidate_profile.csv"
+GEOGRAPHIC_COVERAGE_REF = "governance/iron_shield_geographic_coverage_audit.csv"
+GEOGRAPHIC_EXCEPTIONS_REF = "governance/iron_shield_geographic_record_exceptions.csv"
+EXCLUDED_COUNTRY_REGISTER_REF = "governance/iron_shield_excluded_country_code_register.csv"
 INDUSTRY_DEPENDENCY_REF = (
     "governance/iron_shield_industry_code_dependency_audit.csv"
 )
@@ -32,39 +35,65 @@ FEATURES = {
             "reporting characteristics."
         ),
         "data_quality": (
-            "11,730 records; six distinct values; zero blank or null "
-            "values in the normalized analytical field. The explicit "
-            "Unassigned category contains 1,916 records (16.33%)."
+            "11,730 raw and normalized records reconcile. The normalized "
+            "jurisdiction field has six distinct values and zero nulls. "
+            "However, 1,916 records (16.33%) are Unassigned because they "
+            "have excluded-only country indicators. The geographic audit "
+            "identified 252 source country-indicator fields, of which 31 "
+            "are configured and 221 are excluded. Of the excluded "
+            "indicators, 116 have observed records. Unassigned is therefore "
+            "a coverage classification, not evidence of missing or invalid "
+            "source records."
         ),
+
         "representation": (
-            "United States accounts for 8,473 records (72.23%). "
-            "Unassigned accounts for 1,916 (16.33%). United Kingdom "
-            "accounts for 632 (5.39%), European Union 464 (3.96%), "
-            "Australia 209 (1.78%), and Singapore 36 (0.31%). "
-            "The largest category represents 72.23%; the top three "
-            "categories represent 93.96% of all records."
+            "The six normalized categories are United States 8,473 "
+            "(72.23%), Unassigned 1,916 (16.33%), United Kingdom 632 "
+            "(5.39%), European Union 464 (3.96%), Australia 209 (1.78%), "
+            "and Singapore 36 (0.31%). The United States is heavily "
+            "dominant, while Singapore has a very small sample. The "
+            "normalized field uses a single jurisdiction label and does "
+            "not preserve the full complexity of multi-country incidents."
         ),
         "bias_and_representativeness": (
-            "The dataset is a collection of publicly reported incidents "
-            "and is not a representative sample of global cyber incidents. "
-            "The United States concentration and Unassigned records may "
-            "reflect source coverage, reporting practices and dataset "
-            "construction rather than underlying incident prevalence. "
-            "The small Singapore sample may be underrepresented."
+            "The dataset's geographic distribution may reflect source "
+            "coverage, incident reporting practices and collection "
+            "criteria rather than the true global distribution of cyber "
+            "incidents. United States records account for 72.23% of the "
+            "dataset, while Singapore accounts for only 0.31% (36 "
+            "records). The 16.33% Unassigned share further limits "
+            "geographic interpretation. These imbalances may affect "
+            "comparisons between jurisdictions. Without an independent "
+            "representativeness benchmark, the field must not support "
+            "country-level threat rankings, incident prevalence estimates "
+            "or conclusions about relative cyber risk."
         ),
         "feature_dependencies": (
-            "The feature dependency assessment identifies overlap between "
-            "normalized jurisdiction and the 252 source country indicators. "
-            "Geography may proxy reporting coverage or legal context. "
-            "Select one geographic representation by default and assess "
-            "coverage, proxy effects and fairness before any model use."
+            "The normalized jurisdiction field is derived from 31 "
+            "configured country indicators grouped into five jurisdiction "
+            "categories. The raw source contains 252 country-indicator "
+            "fields; 221 are excluded from the configured representation, "
+            "and 116 of those excluded indicators have observed records. "
+            "The audit identified one mixed record containing United "
+            "States and Norway indicators. It is normalized as United "
+            "States because Norway is outside the configured groups. "
+            "No records matched multiple configured jurisdiction groups. "
+            "The normalized field overlaps with its underlying geographic "
+            "indicators and may proxy reporting coverage or legal context. "
+            "Avoid using multiple geographic representations together "
+            "by default. Coverage, proxy effects and fairness require "
+            "further assessment before model use."
         ),
         "leakage_and_temporal_validity": (
-            "The field describes historical incident jurisdiction. "
-            "The available evidence does not establish when this value "
-            "became available relative to an incident or a hypothetical "
-            "decision point. Predictive-time availability remains "
-            "unverified."
+            "Jurisdiction describes the geographic classification of a "
+            "historical incident. The available evidence does not establish "
+            "when the underlying country indicators became available "
+            "relative to incident occurrence, disclosure or a hypothetical "
+            "screening decision. The single-label normalization also "
+            "simplifies multi-country context. Predictive-time availability "
+            "and temporal validity remain unverified. Restrict interpretation "
+            "to retrospective descriptive analysis until point-in-time "
+            "evidence and an approved validation design are available."
         ),
     },
     "victim.industry.name": {
@@ -112,7 +141,49 @@ FEATURES = {
         ),
     },
 }
-
+OBJ01_JURISDICTION_FINDINGS = {
+    "business_relevance": (
+        "Jurisdiction may provide geographic context for historical "
+        "incident grouping and profile comparison. Its usefulness "
+        "remains conditional on the analytical purpose and source "
+        "reporting characteristics."
+    ),
+    "data_quality": (
+        "11,730 records; six distinct values; zero blank or null "
+        "values in the normalized analytical field. The explicit "
+        "Unassigned category contains 1,916 records (16.33%)."
+    ),
+    "representation": (
+        "United States accounts for 8,473 records (72.23%). "
+        "Unassigned accounts for 1,916 (16.33%). United Kingdom "
+        "accounts for 632 (5.39%), European Union 464 (3.96%), "
+        "Australia 209 (1.78%), and Singapore 36 (0.31%). "
+        "The largest category represents 72.23%; the top three "
+        "categories represent 93.96% of all records."
+    ),
+    "bias_and_representativeness": (
+        "The dataset is a collection of publicly reported incidents "
+        "and is not a representative sample of global cyber incidents. "
+        "The United States concentration and Unassigned records may "
+        "reflect source coverage, reporting practices and dataset "
+        "construction rather than underlying incident prevalence. "
+        "The small Singapore sample may be underrepresented."
+    ),
+    "feature_dependencies": (
+        "The feature dependency assessment identifies overlap between "
+        "normalized jurisdiction and the 252 source country indicators. "
+        "Geography may proxy reporting coverage or legal context. "
+        "Select one geographic representation by default and assess "
+        "coverage, proxy effects and fairness before any model use."
+    ),
+    "leakage_and_temporal_validity": (
+        "The field describes historical incident jurisdiction. "
+        "The available evidence does not establish when this value "
+        "became available relative to an incident or a hypothetical "
+        "decision point. Predictive-time availability remains "
+        "unverified."
+    ),
+}
 DIMENSIONS = [
     "business_relevance",
     "data_quality",
@@ -132,11 +203,17 @@ def main():
     profile_path = ROOT / PROFILE_REF
     industry_dependency_path = ROOT / INDUSTRY_DEPENDENCY_REF
     feature_dependency_path = ROOT / FEATURE_DEPENDENCY_REF
+    geographic_coverage_path = ROOT / GEOGRAPHIC_COVERAGE_REF
+    geographic_exceptions_path = ROOT / GEOGRAPHIC_EXCEPTIONS_REF
+    excluded_country_register_path = ROOT / EXCLUDED_COUNTRY_REGISTER_REF
 
     for path in [
         profile_path,
         industry_dependency_path,
         feature_dependency_path,
+        geographic_coverage_path,
+        geographic_exceptions_path,
+        excluded_country_register_path,
     ]:
         require_file(path)
 
@@ -215,9 +292,20 @@ def main():
 
     for objective_id, objective_name in OBJECTIVES.items():
         for field_name, findings in FEATURES.items():
+            if objective_id == "OBJ-01" and field_name == "jurisdiction":
+                findings = OBJ01_JURISDICTION_FINDINGS
+
             for dimension in DIMENSIONS:
                 evidence_refs = [PROFILE_REF]
-
+                if (
+                    objective_id == "OBJ-02"
+                    and field_name == "jurisdiction"
+                ):
+                    evidence_refs.extend([
+                        GEOGRAPHIC_COVERAGE_REF,
+                        GEOGRAPHIC_EXCEPTIONS_REF,
+                        EXCLUDED_COUNTRY_REGISTER_REF,
+                    ])
                 if (
                     field_name == "victim.industry.name"
                     and dimension == "feature_dependencies"
@@ -236,14 +324,15 @@ def main():
                 )
 
                 if (
-                    dimension == "feature_dependencies"
+                    objective_id == "OBJ-02"
                     and field_name == "jurisdiction"
                 ):
                     evidence_note = (
-                        "Dependency assessment identifies overlap with "
-                        "source country indicators. Geographic coverage, "
-                        "proxy effects and fairness still require "
-                        "independent review."
+                        "Geographic coverage audit and record-level "
+                        "exceptions provide supporting evidence. "
+                        "Findings remain pending independent review; "
+                        "geographic representation, proxy effects "
+                        "and temporal validity require further assessment."
                     )
 
                 rows.append({
